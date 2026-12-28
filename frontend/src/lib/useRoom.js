@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, getToken, wsUrl } from "@/lib/api";
 
-// Sala em tempo real (RF09) com reconexão automática e ressincronização (RF24).
-// Mensagens aceitas do servidor (qualquer combinação de campos):
+// قاعة في الوقت الفعلي (RF09) مع إعادة الاتصال التلقائي وإعادة المزامنة (RF24).
+// الرسائل المقبولة من الخادم (أي تركيبة من الحقول):
 //   { auction, recent_bids, bid, participants, spectators }
 export function useRoom(id, role) {
   const [auction, setAuction] = useState(null);
@@ -21,7 +21,7 @@ export function useRoom(id, role) {
   const shownId = useRef(id);
   useEffect(() => {
     if (!id) return;
-    // Troca de leilão (não de papel): não mostra o estado do anterior enquanto o novo carrega.
+    // تغيير المزاد (وليس الدور): لا تعرض حالة المزاد السابق أثناء تحميل الجديد.
     if (shownId.current !== id) {
       shownId.current = id;
       setAuction(null); setBids([]); setCounts({ participants: 0, spectators: 0 }); setError(null);
@@ -33,11 +33,11 @@ export function useRoom(id, role) {
       const socket = new WebSocket(wsUrl(`/auctions/${encodeURIComponent(id)}/ws`, { role }));
       ws = socket;
       let ready = false;
-      // O token vai na primeira mensagem, não na URL (URLs ficam em logs de acesso).
+      // يُرسل الرمز في أول رسالة لا في الرابط (الروابط تُحفظ في سجلات الوصول).
       socket.onopen = () => socket.send(JSON.stringify({ type: "auth", token: getToken() }));
       socket.onmessage = (ev) => {
-        // Só a primeira mensagem do servidor confirma a entrada na sala: o servidor aceita a
-        // conexão antes de validar o token, então o `onopen` sozinho não prova nada.
+        // أول رسالة من الخادم وحدها تؤكد الدخول: الخادم يقبل
+        // الاتصال قبل التحقق من الرمز، لذا فإن `onopen` وحده لا يثبت شيئًا.
         if (!ready) { ready = true; retry = 0; setConnected(true); sync(); }
         try { apply(JSON.parse(ev.data)); } catch {}
       };
@@ -45,8 +45,8 @@ export function useRoom(id, role) {
       socket.onclose = (ev) => {
         if (closed || ws !== socket) return;
         setConnected(false);
-        // 4401 = sessão inválida, 4404 = leilão inexistente: reconectar não resolve. O `sync`
-        // mostra o erro certo (e, no 401, encerra a sessão). Antes isso virava um laço infinito.
+        // 4401 = جلسة غير صالحة، 4404 = مزاد غير موجود: إعادة الاتصال لا تفيد. تعرض `sync`
+        // الخطأ الصحيح (وتنهي الجلسة عند 401). كان هذا يسبب حلقة لا نهائية.
         if (ev.code === 4401 || ev.code === 4404) { sync(); return; }
         retry += 1;
         timer = setTimeout(connect, Math.min(1000 * 2 ** retry, 8000));

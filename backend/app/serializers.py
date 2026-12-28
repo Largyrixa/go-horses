@@ -24,7 +24,7 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def ensure_utc(value: datetime) -> datetime:
+def ضبط_التوقيت(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=timezone.utc)
     return value.astimezone(timezone.utc)
@@ -33,33 +33,33 @@ def ensure_utc(value: datetime) -> datetime:
 def iso(value: datetime | None) -> str | None:
     if value is None:
         return None
-    return ensure_utc(value).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    return ضبط_التوقيت(value).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def format_brl(cents: int) -> str:
+def تنسيق_الريال(cents: int) -> str:
     """Formata centavos como moeda brasileira: 30500 -> 'R$ 305,00'."""
     reais = f"{cents / 100:,.2f}".translate(str.maketrans({",": "X", ".": ","}))
     return "R$ " + reais.replace("X", ".")
 
 
-def bid_increment_cents(price_cents: int) -> int:
+def مقدار_الزيادة(price_cents: int) -> int:
     for ceiling, increment in _BID_INCREMENTS:
         if ceiling is None or price_cents <= ceiling:
             return increment
     return 50_000
 
 
-def min_bid_cents(auction: models.Auction) -> int:
+def الحد_الأدنى_للمزايدة(auction: models.Auction) -> int:
     if auction.bid_count <= 0:
         return auction.starting_price_cents
-    return auction.current_price_cents + bid_increment_cents(auction.current_price_cents)
+    return auction.current_price_cents + مقدار_الزيادة(auction.current_price_cents)
 
 
-def status_value(auction: models.Auction) -> str:
+def قيمة_الحالة(auction: models.Auction) -> str:
     return auction.status.value if hasattr(auction.status, "value") else str(auction.status)
 
 
-def asset_path(url: str) -> str:
+def مسار_الملف(url: str) -> str:
     """Converte fotos do próprio storage para caminho relativo.
 
     O front é sempre servido na mesma origem da API (Vite em dev, Caddy em
@@ -73,7 +73,7 @@ def asset_path(url: str) -> str:
     return url
 
 
-def mask_name(name: str | None) -> str:
+def إخفاء_الاسم(name: str | None) -> str:
     """Primeiro nome + inicial do último (RF09), igual ao que o front exibe.
 
     O mascaramento é feito aqui, no servidor: as rotas de leilão são públicas
@@ -87,20 +87,20 @@ def mask_name(name: str | None) -> str:
     return f"{parts[0]} {parts[-1][0].upper()}."
 
 
-def short_user(user: models.User | None) -> dict[str, Any] | None:
+def مستخدم_مختصر(user: models.User | None) -> dict[str, Any] | None:
     if user is None:
         return None
-    return {"id": user.id, "display_name": mask_name(user.display_name)}
+    return {"id": user.id, "display_name": إخفاء_الاسم(user.display_name)}
 
 
-def user_dict(user: models.User, *, include_email: bool = True) -> dict[str, Any]:
+def قاموس_المستخدم(user: models.User, *, include_email: bool = True) -> dict[str, Any]:
     """`include_email=True` é a visão do próprio usuário (nome completo e e-mail).
 
     A visão pública (`include_email=False`) leva o nome mascarado.
     """
     data = {
         "id": user.id,
-        "display_name": user.display_name if include_email else mask_name(user.display_name),
+        "display_name": user.display_name if include_email else إخفاء_الاسم(user.display_name),
         "created_at": iso(user.created_at),
     }
     if include_email:
@@ -108,28 +108,28 @@ def user_dict(user: models.User, *, include_email: bool = True) -> dict[str, Any
     return data
 
 
-def auction_dict(auction: models.Auction) -> dict[str, Any]:
+def قاموس_المزاد(auction: models.Auction) -> dict[str, Any]:
     item = auction.item
     if item is None:
-        raise RuntimeError("auction_dict exige item carregado (include)")
+        raise RuntimeError("قاموس_المزاد exige item carregado (include)")
     seller = auction.seller
     if seller is None:
-        raise RuntimeError("auction_dict exige seller carregado (include)")
+        raise RuntimeError("قاموس_المزاد exige seller carregado (include)")
 
     return {
         "id": auction.id,
         "name": item.name,
         "description": item.description,
         "category": item.category,
-        "photos": [asset_path(p) for p in (item.photos or [])],
-        "seller": short_user(seller),
-        "status": status_value(auction),
+        "photos": [مسار_الملف(p) for p in (item.photos or [])],
+        "seller": مستخدم_مختصر(seller),
+        "status": قيمة_الحالة(auction),
         "starting_price": auction.starting_price_cents,
         "current_price": auction.current_price_cents,
-        "min_bid": min_bid_cents(auction),
+        "min_bid": الحد_الأدنى_للمزايدة(auction),
         "bid_count": auction.bid_count,
-        "leader": short_user(auction.leader),
-        "winner": short_user(auction.winner),
+        "leader": مستخدم_مختصر(auction.leader),
+        "winner": مستخدم_مختصر(auction.winner),
         "final_price": auction.final_price_cents,
         "starts_at": iso(auction.starts_at),
         "ends_at": iso(auction.ends_at),
@@ -137,19 +137,19 @@ def auction_dict(auction: models.Auction) -> dict[str, Any]:
     }
 
 
-def bid_dict(bid: models.Bid) -> dict[str, Any]:
+def قاموس_المزايدة(bid: models.Bid) -> dict[str, Any]:
     bidder = bid.bidder
     return {
         "id": bid.id,
         "auction_id": bid.auction_id,
         "amount": bid.amount_cents,
         "created_at": iso(bid.created_at),
-        "bidder": short_user(bidder),
-        "bidder_name": mask_name(bidder.display_name) if bidder else None,
+        "bidder": مستخدم_مختصر(bidder),
+        "bidder_name": إخفاء_الاسم(bidder.display_name) if bidder else None,
     }
 
 
-def room_state(
+def حالة_القاعة(
     auction: models.Auction,
     bids: list[models.Bid],
     *,
@@ -157,8 +157,8 @@ def room_state(
     spectators: int,
 ) -> dict[str, Any]:
     return {
-        "auction": auction_dict(auction),
-        "recent_bids": [bid_dict(bid) for bid in bids[:RECENT_BIDS]],
+        "auction": قاموس_المزاد(auction),
+        "recent_bids": [قاموس_المزايدة(bid) for bid in bids[:RECENT_BIDS]],
         "participants": participants,
         "spectators": spectators,
         "server_time": iso(utcnow()),

@@ -214,7 +214,7 @@ def iso_utc(seconds_from_now: float = 0) -> str:
     return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-async def create_auction(
+async def إنشاء_مزاد(
     client: httpx.AsyncClient,
     seller: TestUser,
     *,
@@ -258,7 +258,7 @@ async def auction_detail(
     return response.json()
 
 
-async def place_bid(
+async def تقديم_مزايدة(
     client: httpx.AsyncClient,
     user: TestUser,
     auction_id: str,

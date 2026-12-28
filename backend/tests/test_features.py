@@ -10,13 +10,13 @@ from common import (
     Checker,
     auth_headers,
     build_parser,
-    create_auction,
+    إنشاء_مزاد,
     ensure_api,
     error_code,
     iso_utc,
     join_room,
     make_client,
-    place_bid,
+    تقديم_مزايدة,
     preview,
     register_user,
 )
@@ -53,7 +53,7 @@ async def main() -> int:
         buyer = await register_user(client, "feat-buyer")
 
         print("\n-- RF23: edição de leilão --")
-        scheduled = await create_auction(
+        scheduled = await إنشاء_مزاد(
             client,
             seller,
             name="Leilão editável",
@@ -105,7 +105,7 @@ async def main() -> int:
         checker.equal("PATCH com foto externa -> 422", response.status_code, 422)
         checker.equal("Foto externa retorna invalid_photos", error_code(response), "invalid_photos")
 
-        running = await create_auction(
+        running = await إنشاء_مزاد(
             client,
             seller,
             name="Leilão em andamento editável",
@@ -128,7 +128,7 @@ async def main() -> int:
         checker.equal("Fotos em leilão aberto -> 200", response.status_code, 200)
 
         print("\n-- RF28: relistagem --")
-        source = await create_auction(
+        source = await إنشاء_مزاد(
             client,
             seller,
             name="Leilão para relistar",
@@ -207,7 +207,7 @@ async def main() -> int:
             checker.ok("Perfil lista leilões do comitente", len(profile.get("auctions", [])) > 0)
 
         print("\n-- RF10: presença na sala para dar lance --")
-        room_auction = await create_auction(
+        room_auction = await إنشاء_مزاد(
             client,
             seller,
             name="Leilão com exigência de sala",
@@ -217,7 +217,7 @@ async def main() -> int:
         )
         amount = room_auction["min_bid"]
 
-        response = await place_bid(
+        response = await تقديم_مزايدة(
             client,
             buyer,
             room_auction["id"],
@@ -229,7 +229,7 @@ async def main() -> int:
 
         room = await join_room(args.base_url, room_auction["id"], buyer)
         try:
-            response = await place_bid(
+            response = await تقديم_مزايدة(
                 client,
                 buyer,
                 room_auction["id"],

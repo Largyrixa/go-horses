@@ -11,10 +11,10 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setUnauthorizedHandler(() => { setUser(null); toast("warning", "Sua sessão expirou. Entre novamente."); });
+    setUnauthorizedHandler(() => { setUser(null); toast("warning", "انتهت جلستك. سجّل الدخول مجددًا."); });
     if (!getToken()) { setLoading(false); return; }
-    // Falha de rede (status 0) ou erro 5xx não significa sessão inválida: tenta de novo antes de
-    // tratar o usuário como deslogado. Só o 401 encerra a sessão (tratado em api.js).
+    // فشل الشبكة (0) أو خطأ 5xx لا يعني أن الجلسة غير صالحة: أعد المحاولة قبل
+    // اعتبار المستخدم خارجًا. الرمز 401 وحده ينهي الجلسة (في api.js).
     let cancelled = false, timer;
     const check = (attempt) =>
       api.me()
@@ -39,13 +39,13 @@ export function AuthProvider({ children }) {
   const logout = useCallback(() => {
     const token = getToken();
     setToken(null); setUser(null);
-    if (token) api.logout(token).catch(() => {}); // encerra a sessão no servidor; a local já acabou
+    if (token) api.logout(token).catch(() => {}); // ينهي الجلسة على الخادم؛ المحلية انتهت بالفعل
   }, []);
 
   return <Ctx.Provider value={{ user, loading, login, register, logout }}>{children}</Ctx.Provider>;
 }
 
-// RF04: páginas protegidas mandam para o login e voltam para onde o usuário estava.
+// RF04: الصفحات المحمية تحوّل إلى تسجيل الدخول ثم تعيد المستخدم إلى مكانه.
 export function useRequireAuth() {
   const auth = useAuth();
   const navigate = useNavigate();
@@ -57,7 +57,7 @@ export function useRequireAuth() {
   return auth;
 }
 
-// Login e cadastro: quem já está logado não vê o formulário de novo; segue para `next` (ou a home).
+// من سجّل دخوله لا يرى النموذج ثانية؛ ينتقل إلى `next` (أو الرئيسية).
 export function useRedirectIfLogged(next = "/") {
   const auth = useAuth();
   const navigate = useNavigate();

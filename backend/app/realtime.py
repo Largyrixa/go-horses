@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from fastapi import WebSocket
 
-from .auction_service import room_payload
+from .auction_service import بيانات_القاعة
 from .db import db
 from .errors import ApiError
 from .serializers import iso, utcnow
@@ -73,7 +73,7 @@ class RoomManager:
     async def broadcast_state(self, auction_id: str) -> None:
         counts = self.counts(auction_id)
         try:
-            payload = await room_payload(db, auction_id, **counts)
+            payload = await بيانات_القاعة(db, auction_id, **counts)
         except ApiError:
             return
         except Exception:

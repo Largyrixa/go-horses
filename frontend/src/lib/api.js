@@ -1,6 +1,6 @@
-// Única camada que conhece o back-end. Se o contrato do go-horses for diferente,
-// ajuste os caminhos/formatos aqui (e só aqui). Contrato assumido: ver README.
-// Padrão "/api": em dev o Vite faz proxy para o back-end (vite.config.js); em produção, o proxy reverso da VM.
+// الطبقة الوحيدة التي تعرف الخادم. إذا اختلف عقد go-horses،
+// فعدّل المسارات والصيغ هنا (وهنا فقط). العقد المفترض: انظر README.
+// الافتراضي "/api": في التطوير يمرر Vite الطلبات (vite.config.js)، وفي الإنتاج وكيل الخادم.
 const BASE = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 const TOKEN_KEY = "gh_token";
 const TIMEOUT_MS = 10000;
@@ -13,16 +13,16 @@ export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
 
 export class ApiError extends Error {
   constructor(status, body) {
-    super(body?.error?.message || body?.message || (status === 0 ? "Sem conexão com o servidor." : `Erro ${status} no servidor.`));
+    super(body?.error?.message || body?.message || (status === 0 ? "لا يوجد اتصال بالخادم." : `خطأ ${status} في الخادم.`));
     this.status = status;
     this.code = body?.error?.code || body?.code;
     this.minBid = body?.error?.min_bid ?? body?.min_bid;
   }
 }
 
-// RF16: o relógio que vale é o do servidor. Guardamos a diferença só para desenhar a contagem.
-// O `server_time` do corpo tem milissegundos; o cabeçalho Date só tem segundos. Depois de uma
-// leitura precisa, o Date não sobrescreve mais (alternar entre os dois fazia a contagem "pular").
+// RF16: الساعة المعتمدة هي ساعة الخادم. نحفظ الفرق لرسم العد التنازلي فقط.
+// `server_time` في الجسم بالمللي ثانية، أما ترويسة Date فبالثواني فقط. بعد قراءة
+// دقيقة لا تستبدلها Date (التبديل بينهما كان يجعل العد "يقفز").
 let clockOffset = 0;
 let preciseClock = false;
 export const serverNow = () => Date.now() + clockOffset;
@@ -37,8 +37,8 @@ function syncClock(res, body) {
 const qs = (o = {}) =>
   Object.entries(o).filter(([, v]) => v !== "" && v != null).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
 
-// `auth: false` = chamada que não depende da sessão (login, cadastro, logout): não envia o
-// token nem dispara o aviso de "sessão expirou" quando a resposta é 401.
+// `auth: false` = طلب لا يعتمد على الجلسة (دخول، تسجيل، خروج): لا يرسل
+// الرمز ولا يطلق تنبيه "انتهت الجلسة" عند الرد 401.
 async function request(path, { method = "GET", body, headers = {}, auth = true, token: explicit } = {}) {
   const token = explicit ?? (auth ? getToken() : null);
   const ctrl = new AbortController();
@@ -51,7 +51,7 @@ async function request(path, { method = "GET", body, headers = {}, auth = true, 
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, null); // rede caiu ou estourou o tempo
+    throw new ApiError(0, null); // انقطعت الشبكة أو انتهت المهلة
   } finally {
     clearTimeout(timer);
   }
@@ -59,7 +59,7 @@ async function request(path, { method = "GET", body, headers = {}, auth = true, 
   try { data = res.status === 204 ? null : await res.json(); } catch {}
   syncClock(res, data);
   if (!res.ok) {
-    // RF02: sessão expirou. Só vale se o token recusado ainda é o atual (não o de um logout/login no meio).
+    // RF02: انتهت الجلسة. يسري فقط إذا كان الرمز المرفوض هو الحالي.
     if (res.status === 401 && auth && token && token === getToken()) { setToken(null); onUnauthorized?.(); }
     throw new ApiError(res.status, data);
   }
@@ -85,7 +85,7 @@ export const api = {
   relistAuction: (id, body) => request(`/auctions/${encodeURIComponent(id)}/relist`, { method: "POST", body }),
   cancelAuction: (id) => request(`/auctions/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
   room: (id) => request(`/auctions/${encodeURIComponent(id)}/room`),
-  // RF12: a chave identifica a tentativa; reenviar a mesma chave devolve o resultado original.
+  // RF12: المفتاح يعرّف المحاولة؛ إعادة إرساله تعيد النتيجة الأصلية.
   bid: (id, amount, key) => request(`/auctions/${encodeURIComponent(id)}/bids`, { method: "POST", body: { amount }, headers: { "Idempotency-Key": key } }),
   myAuctions: () => request("/me/auctions"),
   myParticipations: () => request("/me/participations"),
@@ -94,12 +94,12 @@ export const api = {
   presign: (b) => request("/uploads/presign", { method: "POST", body: b }),
 };
 
-// RF07: a foto vai direto para o armazenamento em nuvem; o back-end só guarda a URL.
+// RF07: تُرفع الصورة مباشرة إلى التخزين السحابي، والخادم يحفظ الرابط فقط.
 export async function uploadPhoto(file) {
   const { upload_url, public_url } = await api.presign({ filename: file.name, content_type: file.type, size: file.size });
   let res;
   try { res = await fetch(upload_url, { method: "PUT", headers: { "Content-Type": file.type }, body: file }); }
   catch { throw new ApiError(0, null); }
-  if (!res.ok) throw new ApiError(res.status, { message: `Falha ao enviar ${file.name}.` });
+  if (!res.ok) throw new ApiError(res.status, { message: `فشل رفع ${file.name}.` });
   return public_url;
 }

@@ -6,7 +6,7 @@ export default function Countdown({ auction, className = "" }) {
   if (!auction) return null;
   const start = Date.parse(auction.starts_at), end = Date.parse(auction.ends_at);
   let text = "—";
-  if (auction.status === "scheduled") text = `Abre em ${fmtClock(start - now)}`;
-  else if (auction.status === "running") text = end - now <= 0 ? "Encerrando…" : fmtClock(end - now);
+  if (auction.status === "scheduled") text = `يبدأ بعد ${fmtClock(start - now)}`;
+  else if (auction.status === "running") text = end - now <= 0 ? "جارٍ الإغلاق…" : fmtClock(end - now);
   return <span className={`font-mono tabular-nums ${className}`}>{text}</span>;
 }

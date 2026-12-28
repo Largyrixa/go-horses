@@ -7,7 +7,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, Request, Response
 from prisma.errors import UniqueViolationError
 
-from ..auction_service import credit_info
+from ..auction_service import معلومات_الرصيد
 from ..config import SESSION_TTL_SECONDS
 from ..db import db
 from ..deps import get_current_session, get_current_user
@@ -15,13 +15,13 @@ from ..errors import ApiError
 from ..ratelimit import login_failures
 from ..schemas import LoginIn, RegisterIn
 from ..security import (
-    hash_password,
-    hash_session_token,
-    new_session_token,
-    verify_dummy_password,
-    verify_password,
+    تجزئة_كلمة_المرور,
+    تجزئة_رمز_الجلسة,
+    رمز_جلسة_جديد,
+    التحقق_الوهمي,
+    التحقق_من_كلمة_المرور,
 )
-from ..serializers import iso, user_dict, utcnow
+from ..serializers import iso, قاموس_المستخدم, utcnow
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -47,7 +47,7 @@ async def register(payload: RegisterIn):
                 # scrypt é pesado de propósito: roda fora do event loop para
                 # não travar os lances e a sala enquanto calcula.
                 "password_hash": await asyncio.to_thread(
-                    hash_password, payload.password
+                    تجزئة_كلمة_المرور, payload.password
                 ),
                 "display_name": display_name,
                 "monthly_income_cents": payload.monthly_income_cents or 0,
@@ -56,7 +56,7 @@ async def register(payload: RegisterIn):
     except UniqueViolationError:
         raise ApiError(409, "email_taken", "Já existe uma conta com esse e-mail.")
 
-    return user_dict(user)
+    return قاموس_المستخدم(user)
 
 
 @router.post("/login")
@@ -76,11 +76,11 @@ async def login(payload: LoginIn, request: Request):
 
     user = await db.user.find_unique(where={"email": email})
     if user is None:
-        await asyncio.to_thread(verify_dummy_password, payload.password)
+        await asyncio.to_thread(التحقق_الوهمي, payload.password)
         valid = False
     else:
         valid = await asyncio.to_thread(
-            verify_password, payload.password, user.password_hash
+            التحقق_من_كلمة_المرور, payload.password, user.password_hash
         )
     if user is None or not valid:
         login_failures.record_failure(attempt_key)
@@ -93,16 +93,16 @@ async def login(payload: LoginIn, request: Request):
         where={"user_id": user.id, "expires_at": {"lte": now}}
     )
 
-    token = new_session_token()
+    token = رمز_جلسة_جديد()
     expires_at = now + timedelta(seconds=SESSION_TTL_SECONDS)
     await db.session.create(
         data={
-            "token_hash": hash_session_token(token),
+            "token_hash": تجزئة_رمز_الجلسة(token),
             "user": {"connect": {"id": user.id}},
             "expires_at": expires_at,
         }
     )
-    return {"token": token, "user": user_dict(user), "expires_at": iso(expires_at)}
+    return {"token": token, "user": قاموس_المستخدم(user), "expires_at": iso(expires_at)}
 
 
 @router.post("/logout", status_code=204)
@@ -114,5 +114,5 @@ async def logout(session=Depends(get_current_session)):
 
 @router.get("/me")
 async def me(user=Depends(get_current_user)):
-    stats = await credit_info(db, user)
-    return {**user_dict(user), **stats}
+    stats = await معلومات_الرصيد(db, user)
+    return {**قاموس_المستخدم(user), **stats}

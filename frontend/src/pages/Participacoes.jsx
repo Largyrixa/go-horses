@@ -8,12 +8,12 @@ import { Empty, ErrorNote, PageTitle, StatusBadge } from "@/components/ui";
 import { brl } from "@/utils/format";
 
 const SITUATION = {
-  leader: { label: "Líder", cls: "border-primary text-primary" },
+  leader: { label: "المتصدر", cls: "border-primary text-primary" },
   outbid: { label: "Superado", cls: "border-danger text-danger" },
-  won: { label: "Vencedor", cls: "bg-primary border-primary text-black" },
+  won: { label: "الفائز", cls: "bg-primary border-primary text-black" },
 };
 
-// RF27: leilões em que o usuário deu lances e sua situação em cada um.
+// RF27: المزادات التي زايد فيها المستخدم ووضعه في كل منها.
 export default function Participacoes() {
   const { user, loading } = useRequireAuth();
   const [items, setItems] = useState(null);
@@ -30,12 +30,12 @@ export default function Participacoes() {
     return () => { active = false; clearInterval(t); };
   }, [user]);
 
-  if (loading || !user) return <p className="text-gray" role="status">Carregando…</p>;
+  if (loading || !user) return <p className="text-gray" role="status">جارٍ التحميل…</p>;
   return (
     <>
-      <PageTitle>Minhas participações</PageTitle>
+      <PageTitle>مشاركاتي</PageTitle>
       <ErrorNote>{error?.message}</ErrorNote>
-      {items && items.length === 0 && <Empty action={<Button href="/">Ver leilões abertos</Button>}>Você ainda não deu nenhum lance.</Empty>}
+      {items && items.length === 0 && <Empty action={<Button href="/">عرض المزادات المفتوحة</Button>}>لم تقدّم أي مزايدة بعد.</Empty>}
       <ul className="flex flex-col gap-3">
         {(items ?? []).map(({ auction: a, situation, my_top_bid }) => {
           const s = SITUATION[situation];
@@ -50,7 +50,7 @@ export default function Participacoes() {
                 <p className="mt-1 font-mono">{brl(a.bid_count > 0 ? a.current_price : a.starting_price)}</p>
                 <p className="text-xs text-gray">seu maior lance: {brl(my_top_bid)}</p>
               </div>
-              {a.status === "running" && <Button href={`/leiloes/${a.id}/sala`} variant="solid">Ir para a sala</Button>}
+              {a.status === "running" && <Button href={`/leiloes/${a.id}/sala`} variant="solid">اذهب إلى القاعة</Button>}
             </li>
           );
         })}

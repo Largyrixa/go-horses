@@ -6,8 +6,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .db import db
 from .errors import ApiError
-from .security import hash_session_token
-from .serializers import ensure_utc, utcnow
+from .security import تجزئة_رمز_الجلسة
+from .serializers import ضبط_التوقيت, utcnow
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -22,12 +22,12 @@ async def get_current_session(
         raise ApiError(401, "unauthorized", "Entre para continuar.")
 
     session = await db.session.find_unique(
-        where={"token_hash": hash_session_token(token)},
+        where={"token_hash": تجزئة_رمز_الجلسة(token)},
         include={"user": True},
     )
     if session is None:
         raise ApiError(401, "unauthorized", "Sessão inválida. Entre novamente.")
-    if ensure_utc(session.expires_at) <= utcnow():
+    if ضبط_التوقيت(session.expires_at) <= utcnow():
         await db.session.delete_many(where={"id": session.id})
         raise ApiError(401, "session_expired", "Sua sessão expirou. Entre novamente.")
     if session.user is None:

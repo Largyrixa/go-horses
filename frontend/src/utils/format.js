@@ -1,30 +1,30 @@
-// Estados do leilão (RN01). As chaves são os códigos esperados do back-end;
-// se o seu usar outros nomes, troque só as chaves aqui.
+// حالات المزاد (RN01). المفاتيح هي الرموز المتوقعة من الخادم؛
+// إذا استخدم خادمك أسماء أخرى فغيّر المفاتيح هنا فقط.
 export const STATUS = {
   scheduled: { label: "Agendado", cls: "border-soft text-soft" },
-  running: { label: "Em andamento", cls: "border-primary text-primary" },
+  running: { label: "الجارية", cls: "border-primary text-primary" },
   sold: { label: "Vendido", cls: "bg-primary border-primary text-black" },
-  unsold: { label: "Encerrado sem lances", cls: "border-gray text-gray" },
+  unsold: { label: "انتهى بلا مزايدات", cls: "border-gray text-gray" },
   cancelled: { label: "Cancelado", cls: "border-danger text-danger" },
 };
 export const FINAL_STATUS = ["sold", "unsold", "cancelled"];
 
-// Categorias de reserva; a lista oficial vem de GET /categories.
+// فئات احتياطية؛ القائمة الرسمية تأتي من GET /categories.
 export const DEFAULT_CATEGORIES = ["Eletrônicos", "Casa", "Moda", "Veículos", "Arte e colecionáveis", "Esportes", "Outros"];
 
-// RF08: cancela se Agendado, ou Em andamento sem lances.
+// RF08: يُلغى إذا كان مجدولًا، أو جاريًا بلا مزايدات.
 export const canCancel = (a) => a.status === "scheduled" || (a.status === "running" && (a.bid_count ?? 0) === 0);
 
-// Dinheiro trafega em centavos inteiros (RF19): nunca há float no caminho.
+// المال يُنقل بالسنتات الصحيحة (RF19): لا أعداد عشرية أبدًا.
 export const brl = (cents) =>
-  new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format((cents ?? 0) / 100);
+  new Intl.NumberFormat("ar-EG", { style: "currency", currency: "BRL" }).format((cents ?? 0) / 100);
 
-// Aceita só formatos sem ambiguidade e devolve null no resto (antes "1,234.56" virava R$ 1,23,
-// "10,999" virava R$ 10,99 e "-5" virava R$ 5,00, tudo em silêncio):
+// يقبل الصيغ غير الملتبسة فقط ويعيد null لما سواها (سابقًا كان "1,234.56" يصبح R$ 1,23،
+// و"10,999" يصبح R$ 10,99 و"-5" يصبح R$ 5,00، وكل ذلك بصمت):
 //   "150"  "150,5"  "150,50"  "1.500"  "1.500,00"   (padrão brasileiro)
 //   "150.5"  "150.50"                               (ponto como decimal)
 //   "1,500.50"                                      (padrão americano, com centavos)
-export const MAX_CENTS = 1_000_000_000; // mesmo teto do back-end (R$ 10 milhões)
+export const MAX_CENTS = 1_000_000_000; // الحد الأقصى نفسه في الخادم (10 ملايين)
 export function parseCents(input) {
   const s = String(input ?? "").trim().replace(/^R\$\s*/i, "").replace(/\s+/g, "");
   let int, dec;
@@ -39,11 +39,11 @@ export function parseCents(input) {
 }
 export const centsToInput = (c) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, "0")}`;
 
-// Horários chegam em UTC (ISO) e são exibidos no fuso de quem vê (RF19).
+// الأوقات تصل بتوقيت UTC وتُعرض بتوقيت المشاهد (RF19).
 export const fmtDateTime = (iso) =>
-  iso ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(iso)) : "—";
+  iso ? new Intl.DateTimeFormat("ar-EG", { dateStyle: "short", timeStyle: "short" }).format(new Date(iso)) : "—";
 export const fmtTime = (iso) =>
-  iso ? new Intl.DateTimeFormat("pt-BR", { timeStyle: "medium" }).format(new Date(iso)) : "—";
+  iso ? new Intl.DateTimeFormat("ar-EG", { timeStyle: "medium" }).format(new Date(iso)) : "—";
 
 export function fmtClock(ms) {
   if (ms <= 0) return "00:00";
@@ -55,7 +55,7 @@ export function fmtClock(ms) {
   return `${mm}:${ss}`;
 }
 
-// Líder sem expor o nome completo: primeiro nome + inicial do último (RF09).
+// المتصدر دون كشف الاسم الكامل: الاسم الأول + أول حرف من الأخير (RF09).
 export function maskName(name = "") {
   const p = String(name).trim().split(/\s+/).filter(Boolean);
   if (!p.length) return "—";

@@ -20,14 +20,14 @@ from common import (
     Checker,
     auth_headers,
     build_parser,
-    create_auction,
+    إنشاء_مزاد,
     error_code,
     ensure_api,
     join_room,
     looks_like_internal_leak,
     make_client,
     path_from_public_url,
-    place_bid,
+    تقديم_مزايدة,
     preview,
     register_user,
     websocket_url,
@@ -134,14 +134,14 @@ async def main() -> int:
         buyer = await register_user(client, "auth-buyer")
         other = await register_user(client, "auth-other")
 
-        scheduled = await create_auction(
+        scheduled = await إنشاء_مزاد(
             client,
             seller,
             name="Leilão protegido (agendado)",
             starts_in=900,
             duration=600,
         )
-        running = await create_auction(
+        running = await إنشاء_مزاد(
             client,
             seller,
             name="Leilão protegido (em andamento)",
@@ -266,7 +266,7 @@ async def main() -> int:
         checker.equal("Cancelar novamente -> 409", response.status_code, 409)
         checker.equal("Segundo cancelamento retorna already_cancelled", error_code(response), "already_cancelled")
 
-        response = await place_bid(
+        response = await تقديم_مزايدة(
             client,
             seller,
             running["id"],
@@ -278,7 +278,7 @@ async def main() -> int:
 
         buyer_room = await join_room(args.base_url, running["id"], buyer)
         try:
-            response = await place_bid(
+            response = await تقديم_مزايدة(
                 client,
                 buyer,
                 running["id"],

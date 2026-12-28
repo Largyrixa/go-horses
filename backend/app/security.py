@@ -12,7 +12,7 @@ _SCRYPT_P = 1
 _DKLEN = 64
 
 
-def hash_password(password: str) -> str:
+def تجزئة_كلمة_المرور(password: str) -> str:
     salt = secrets.token_bytes(16)
     digest = hashlib.scrypt(
         password.encode("utf-8"),
@@ -31,7 +31,7 @@ def hash_password(password: str) -> str:
     )
 
 
-def verify_password(password: str, stored: str) -> bool:
+def التحقق_من_كلمة_المرور(password: str, stored: str) -> bool:
     try:
         scheme, n, r, p, salt_b64, digest_b64 = stored.split("$")
         if scheme != "scrypt":
@@ -53,16 +53,16 @@ def verify_password(password: str, stored: str) -> bool:
 
 # Hash de uma senha aleatória, usado quando o e-mail não existe: assim o login
 # gasta o mesmo tempo com ou sem conta e não revela quais e-mails têm cadastro.
-_DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
+_DUMMY_HASH = تجزئة_كلمة_المرور(secrets.token_urlsafe(16))
 
 
-def verify_dummy_password(password: str) -> None:
-    verify_password(password, _DUMMY_HASH)
+def التحقق_الوهمي(password: str) -> None:
+    التحقق_من_كلمة_المرور(password, _DUMMY_HASH)
 
 
-def new_session_token() -> str:
+def رمز_جلسة_جديد() -> str:
     return secrets.token_urlsafe(32)
 
 
-def hash_session_token(token: str) -> str:
+def تجزئة_رمز_الجلسة(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
