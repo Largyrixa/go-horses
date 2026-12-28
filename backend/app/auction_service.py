@@ -32,12 +32,12 @@ from .config import (
 )
 from .errors import ApiError
 from .serializers import (
-    asset_path,
-    auction_dict,
-    ensure_utc,
-    min_bid_cents,
-    room_state,
-    status_value,
+    مسار_الملف,
+    قاموس_المزاد,
+    ضبط_التوقيت,
+    الحد_الأدنى_للمزايدة,
+    حالة_القاعة,
+    قيمة_الحالة,
     utcnow,
 )
 
@@ -61,16 +61,16 @@ _STATIC_PHOTO = re.compile(
 )
 
 
-def _escape_like(term: str) -> str:
+def _تهريب_البحث(term: str) -> str:
     """Escapa os curingas do LIKE: `%`, `_` e a barra invertida são texto comum."""
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
-def _normalize_photo(raw: str) -> str:
+def _توحيد_الصورة(raw: str) -> str:
     """Valida uma foto e devolve o caminho relativo guardado no banco."""
     photo = str(raw).strip()
     if PUBLIC_BASE_URL and photo.startswith(PUBLIC_BASE_URL + "/"):
-        photo = asset_path(photo)
+        photo = مسار_الملف(photo)
     upload = _UPLOAD_PHOTO.fullmatch(photo)
     if upload:
         if not (UPLOAD_DIR / upload.group(1)).is_file():
@@ -88,7 +88,7 @@ def _normalize_photo(raw: str) -> str:
     )
 
 
-async def sync_auctions(
+async def مزامنة_المزادات(
     db: Prisma,
     on_change: Callable[[str], Awaitable[None]] | None = None,
 ) -> None:
@@ -152,7 +152,7 @@ async def sync_auctions(
                 log.exception("Falha ao notificar mudança do leilão %s", auction_id)
 
 
-async def get_auction(db: Prisma, auction_id: str) -> models.Auction:
+async def جلب_المزاد(db: Prisma, auction_id: str) -> models.Auction:
     auction = await db.auction.find_unique(
         where={"id": auction_id}, include=AUCTION_INCLUDE
     )
@@ -161,7 +161,7 @@ async def get_auction(db: Prisma, auction_id: str) -> models.Auction:
     return auction
 
 
-async def list_auctions(
+async def سرد_المزادات(
     db: Prisma,
     *,
     q: str = "",
@@ -169,7 +169,7 @@ async def list_auctions(
     status: str = "",
     page: int = 1,
 ) -> dict[str, Any]:
-    await sync_auctions(db)
+    await مزامنة_المزادات(db)
     page = min(max(1, page), MAX_PAGE)
     where: dict[str, Any] = {}
     q = q.strip()[:MAX_SEARCH_LENGTH]
@@ -178,7 +178,7 @@ async def list_auctions(
 
     if q:
         where["item"] = {
-            "is": {"name": {"contains": _escape_like(q), "mode": "insensitive"}}
+            "is": {"name": {"contains": _تهريب_البحث(q), "mode": "insensitive"}}
         }
     if category:
         where["item"] = {
@@ -219,25 +219,25 @@ async def list_auctions(
         skip=(page - 1) * PAGE_SIZE,
     )
     has_more = len(rows) > PAGE_SIZE
-    items = [auction_dict(auction) for auction in rows[:PAGE_SIZE]]
+    items = [قاموس_المزاد(auction) for auction in rows[:PAGE_SIZE]]
     return {
         "items": items,
         "has_more": has_more,
-        "server_time": _now_iso(),
+        "server_time": _الوقت_الآن(),
     }
 
 
-def _clean_photos(photos: list[str]) -> list[str]:
+def _تنظيف_الصور(photos: list[str]) -> list[str]:
     """Valida e deduplica fotos do próprio storage (RF05/RF23/RF28)."""
-    return list(dict.fromkeys(_normalize_photo(photo) for photo in photos))
+    return list(dict.fromkeys(_توحيد_الصورة(photo) for photo in photos))
 
 
-def _auction_fields(payload: Any) -> dict[str, Any]:
+def _حقول_المزاد(payload: Any) -> dict[str, Any]:
     """Valida o payload de criação/relistagem (RF05/RF28)."""
     name = " ".join(payload.name.split())
     description = payload.description.strip()
     category = payload.category.strip()
-    photos = _clean_photos(payload.photos)
+    photos = _تنظيف_الصور(payload.photos)
 
     if not name or not description:
         raise ApiError(422, "invalid_auction", "Nome e descrição são obrigatórios.")
@@ -261,7 +261,7 @@ def _auction_fields(payload: Any) -> dict[str, Any]:
         )
 
     now = utcnow()
-    starts_at = ensure_utc(payload.starts_at)
+    starts_at = ضبط_التوقيت(payload.starts_at)
     if starts_at < now - timedelta(seconds=START_TOLERANCE_SECONDS):
         raise ApiError(
             422, "invalid_start", "O início não pode estar no passado."
@@ -288,10 +288,10 @@ def _auction_fields(payload: Any) -> dict[str, Any]:
     }
 
 
-async def create_auction(
+async def إنشاء_مزاد(
     db: Prisma, user: models.User, payload: Any
 ) -> dict[str, Any]:
-    fields = _auction_fields(payload)
+    fields = _حقول_المزاد(payload)
 
     async with db.tx() as tx:
         item = await tx.item.create(
@@ -316,11 +316,11 @@ async def create_auction(
             }
         )
 
-    created = await get_auction(db, auction.id)
-    return auction_dict(created)
+    created = await جلب_المزاد(db, auction.id)
+    return قاموس_المزاد(created)
 
 
-async def update_auction(
+async def تحديث_المزاد(
     db: Prisma, user: models.User, auction_id: str, payload: Any
 ) -> dict[str, Any]:
     """RF23: o comitente altera a duração (antes do início) e acrescenta fotos.
@@ -346,7 +346,7 @@ async def update_auction(
                 403, "not_seller", "Só o comitente pode editar este leilão."
             )
 
-        status = status_value(auction)
+        status = قيمة_الحالة(auction)
         if status not in {"scheduled", "running"}:
             raise ApiError(
                 409,
@@ -362,7 +362,7 @@ async def update_auction(
                     "duration_locked",
                     "A duração só pode ser alterada antes do início.",
                 )
-            starts_at = ensure_utc(auction.starts_at)
+            starts_at = ضبط_التوقيت(auction.starts_at)
             ends_at = starts_at + timedelta(seconds=payload.duration_seconds)
             changes.update(
                 {
@@ -381,7 +381,7 @@ async def update_auction(
             )
             item = await tx.item.find_unique(where={"id": auction.item_id})
             existing = list((item.photos if item else auction.item.photos) or [])
-            for photo in _clean_photos(payload.photos):
+            for photo in _تنظيف_الصور(payload.photos):
                 if photo not in existing and photo not in added:
                     added.append(photo)
             if len(existing) + len(added) > MAX_PHOTOS:
@@ -406,10 +406,10 @@ async def update_auction(
         if changes:
             await tx.auction.update(where={"id": auction_id}, data=changes)
 
-    return auction_dict(await get_auction(db, auction_id))
+    return قاموس_المزاد(await جلب_المزاد(db, auction_id))
 
 
-async def relist_auction(
+async def إعادة_إدراج_المزاد(
     db: Prisma, user: models.User, auction_id: str, payload: Any
 ) -> dict[str, Any]:
     """RF28: relista um item de leilão encerrado sem lances ou cancelado.
@@ -417,19 +417,19 @@ async def relist_auction(
     Cria um novo leilão para o MESMO item, com todos os campos editáveis. Um
     item nunca fica com dois leilões agendados/em andamento ao mesmo tempo.
     """
-    source = await get_auction(db, auction_id)
+    source = await جلب_المزاد(db, auction_id)
     if source.seller_id != user.id:
         raise ApiError(
             403, "not_seller", "Só o comitente pode relistar este leilão."
         )
-    if status_value(source) not in {"unsold", "cancelled"}:
+    if قيمة_الحالة(source) not in {"unsold", "cancelled"}:
         raise ApiError(
             409,
             "not_relistable",
             "Só leilões encerrados sem lances ou cancelados podem ser relistados.",
         )
 
-    fields = _auction_fields(payload)
+    fields = _حقول_المزاد(payload)
 
     async with db.tx() as tx:
         # Serializa relistagens concorrentes do mesmo item.
@@ -473,16 +473,16 @@ async def relist_auction(
             }
         )
 
-    return auction_dict(await get_auction(db, created.id))
+    return قاموس_المزاد(await جلب_المزاد(db, created.id))
 
 
-async def cancel_auction(
+async def إلغاء_المزاد(
     db: Prisma, user: models.User, auction_id: str
 ) -> dict[str, Any]:
-    await sync_auctions(db)
+    await مزامنة_المزادات(db)
 
     # RF08/RF11: o cancelamento usa o mesmo lock de linha dos lances
-    # (place_bid). Sem ele, um lance poderia entrar entre a leitura de
+    # (تقديم_مزايدة). Sem ele, um lance poderia entrar entre a leitura de
     # bid_count e o UPDATE, deixando o leilão cancelado com lances.
     async with db.tx(timeout=timedelta(seconds=10)) as tx:
         locked = await tx.query_raw(
@@ -502,7 +502,7 @@ async def cancel_auction(
             raise ApiError(
                 403, "not_seller", "Só o comitente pode cancelar este leilão."
             )
-        status = status_value(auction)
+        status = قيمة_الحالة(auction)
         if status == "cancelled":
             raise ApiError(409, "already_cancelled", "Este leilão já foi cancelado.")
         if status not in {"scheduled", "running"}:
@@ -527,32 +527,32 @@ async def cancel_auction(
         )
         if cancelled is None:
             raise ApiError(404, "auction_not_found", "Leilão não encontrado.")
-        result = auction_dict(cancelled)
+        result = قاموس_المزاد(cancelled)
 
     return result
 
 
-async def room_payload(
+async def بيانات_القاعة(
     db: Prisma,
     auction_id: str,
     *,
     participants: int,
     spectators: int,
 ) -> dict[str, Any]:
-    await sync_auctions(db)
-    auction = await get_auction(db, auction_id)
+    await مزامنة_المزادات(db)
+    auction = await جلب_المزاد(db, auction_id)
     bids = await db.bid.find_many(
         where={"auction_id": auction_id},
         include={"bidder": True},
         order={"created_at": "desc"},
         take=RECENT_BIDS,
     )
-    return room_state(
+    return حالة_القاعة(
         auction, bids, participants=participants, spectators=spectators
     )
 
 
-async def credit_info(db: Prisma, user: models.User) -> dict[str, int]:
+async def معلومات_الرصيد(db: Prisma, user: models.User) -> dict[str, int]:
     """RF29-RF32: pontuação e crédito (usados no bônus e exibidos em /auth/me)."""
     now = utcnow()
     won = await db.auction.find_many(
@@ -561,7 +561,7 @@ async def credit_info(db: Prisma, user: models.User) -> dict[str, int]:
     purchases = len(won)
     total_purchased = sum(int(a.final_price_cents or 0) for a in won)
     income = max(0, int(user.monthly_income_cents or 0))
-    days = max(0, (now - ensure_utc(user.created_at)).days)
+    days = max(0, (now - ضبط_التوقيت(user.created_at)).days)
 
     score = int(
         50 * min(income / 1_000_000, 1)
@@ -587,7 +587,7 @@ async def credit_info(db: Prisma, user: models.User) -> dict[str, int]:
     }
 
 
-async def place_bid(
+async def تقديم_مزايدة(
     db: Prisma,
     user: models.User,
     auction_id: str,
@@ -643,8 +643,8 @@ async def place_bid(
             replay = True
         else:
             status = auction.status
-            starts_at = ensure_utc(auction.starts_at)
-            ends_at = ensure_utc(auction.ends_at)
+            starts_at = ضبط_التوقيت(auction.starts_at)
+            ends_at = ضبط_التوقيت(auction.ends_at)
 
             if status == AuctionStatus.scheduled and now < starts_at:
                 raise ApiError(
@@ -665,7 +665,7 @@ async def place_bid(
                     409,
                     "auction_closed",
                     "O leilão já foi encerrado.",
-                    min_bid=min_bid_cents(auction),
+                    min_bid=الحد_الأدنى_للمزايدة(auction),
                 )
             if status != AuctionStatus.running:
                 raise ApiError(409, "auction_closed", "O leilão não está aberto.")
@@ -692,7 +692,7 @@ async def place_bid(
                     409,
                     "already_leading",
                     "Você já lidera este leilão; espere ser superado.",
-                    min_bid=min_bid_cents(auction),
+                    min_bid=الحد_الأدنى_للمزايدة(auction),
                 )
 
             # RF13: no mínimo 500 ms entre lances do mesmo usuário.
@@ -705,17 +705,17 @@ async def place_bid(
             )
             if last is not None:
                 elapsed_ms = (
-                    now - ensure_utc(last.created_at)
+                    now - ضبط_التوقيت(last.created_at)
                 ).total_seconds() * 1000
                 if elapsed_ms < BID_RATE_LIMIT_MS:
                     raise ApiError(
                         429,
                         "bid_too_fast",
                         "Espere um instante antes de enviar outro lance.",
-                        min_bid=min_bid_cents(auction),
+                        min_bid=الحد_الأدنى_للمزايدة(auction),
                     )
 
-            minimum = min_bid_cents(auction)
+            minimum = الحد_الأدنى_للمزايدة(auction)
             if amount < minimum:
                 raise ApiError(
                     409,
@@ -725,7 +725,7 @@ async def place_bid(
                 )
 
             if ENFORCE_CREDIT:
-                credit = await credit_info(tx, user)
+                credit = await معلومات_الرصيد(tx, user)
                 if amount > credit["credit_available_cents"]:
                     raise ApiError(
                         403,
@@ -778,11 +778,11 @@ async def place_bid(
     bid = await db.bid.find_unique(where={"id": bid_id}, include={"bidder": True})
     if bid is None:
         raise ApiError(500, "bid_missing", "Lance não encontrado após gravação.")
-    auction = await get_auction(db, auction_id)
+    auction = await جلب_المزاد(db, auction_id)
     return bid, auction, replay
 
 
-def _now_iso() -> str:
+def _الوقت_الآن() -> str:
     from .serializers import iso
 
     return iso(utcnow())

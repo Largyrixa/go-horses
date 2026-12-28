@@ -24,20 +24,20 @@ export default function Login() {
       await login(email.trim(), password);
       navigate(next, { replace: true });
     } catch (err) {
-      setError(err.status === 401 ? "E-mail ou senha incorretos." : err.message);
+      setError(err.status === 401 ? "البريد الإلكتروني أو كلمة المرور غير صحيحة." : err.message);
       setBusy(false);
     }
   }
 
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle>Entrar</PageTitle>
+      <PageTitle>تسجيل الدخول</PageTitle>
       <form onSubmit={submit} className="panel flex flex-col gap-5">
-        <Field label="E-mail"><input className="field" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <Field label="Senha"><input className="field" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <Field label="البريد الإلكتروني"><input className="field" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label="كلمة المرور"><input className="field" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         <ErrorNote>{error}</ErrorNote>
-        <Button type="submit" variant="solid" disabled={busy}>{busy ? "Entrando…" : "Entrar"}</Button>
-        <p className="text-center text-gray">Ainda não tem conta? <Link to="/cadastro" className="text-primary underline">Cadastre-se</Link></p>
+        <Button type="submit" variant="solid" disabled={busy}>{busy ? "جارٍ تسجيل الدخول…" : "تسجيل الدخول"}</Button>
+        <p className="text-center text-gray">ليس لديك حساب؟ <Link to="/cadastro" className="text-primary underline">سجّل الآن</Link></p>
       </form>
     </div>
   );

@@ -4,30 +4,30 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query
 from prisma.enums import AuctionStatus
 
-from ..auction_service import AUCTION_INCLUDE, sync_auctions
+from ..auction_service import AUCTION_INCLUDE, مزامنة_المزادات
 from ..db import db
 from ..deps import get_current_user
 from ..errors import ApiError
-from ..serializers import auction_dict, user_dict
+from ..serializers import قاموس_المزاد, قاموس_المستخدم
 
 router = APIRouter(tags=["me"])
 
 
 @router.get("/me/auctions")
 async def my_auctions(user=Depends(get_current_user)):
-    await sync_auctions(db)
+    await مزامنة_المزادات(db)
     rows = await db.auction.find_many(
         where={"seller_id": user.id},
         include=AUCTION_INCLUDE,
         order={"created_at": "desc"},
     )
-    return {"items": [auction_dict(auction) for auction in rows]}
+    return {"items": [قاموس_المزاد(auction) for auction in rows]}
 
 
 @router.get("/me/participations")
 async def my_participations(user=Depends(get_current_user)):
     """RF27: leilões em que o usuário deu lance + situação (líder/superado/vencedor)."""
-    await sync_auctions(db)
+    await مزامنة_المزادات(db)
     bids = await db.bid.find_many(
         where={"bidder_id": user.id},
         order={"amount_cents": "desc"},
@@ -56,7 +56,7 @@ async def my_participations(user=Depends(get_current_user)):
             situation = "outbid"
         items.append(
             {
-                "auction": auction_dict(auction),
+                "auction": قاموس_المزاد(auction),
                 "situation": situation,
                 "my_top_bid": top_by_auction.get(auction.id, 0),
             }
@@ -76,7 +76,7 @@ async def search_users(q: str = Query(default="", max_length=60)):
         take=20,
     )
     return {
-        "items": [user_dict(user, include_email=False) for user in rows],
+        "items": [قاموس_المستخدم(user, include_email=False) for user in rows],
         "query": term,
     }
 
@@ -87,13 +87,13 @@ async def public_profile(user_id: str):
     user = await db.user.find_unique(where={"id": user_id})
     if user is None:
         raise ApiError(404, "user_not_found", "Usuário não encontrado.")
-    await sync_auctions(db)
+    await مزامنة_المزادات(db)
     rows = await db.auction.find_many(
         where={"seller_id": user_id},
         include=AUCTION_INCLUDE,
         order={"created_at": "desc"},
     )
     return {
-        **user_dict(user, include_email=False),
-        "auctions": [auction_dict(auction) for auction in rows],
+        **قاموس_المستخدم(user, include_email=False),
+        "auctions": [قاموس_المزاد(auction) for auction in rows],
     }

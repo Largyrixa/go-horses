@@ -12,7 +12,7 @@ export default function AuctionCard({ a }) {
         {a.photos?.[0] ? (
           <img src={a.photos[0]} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full items-center justify-center text-gray"><ImageOff aria-label="Sem foto" /></div>
+          <div className="flex h-full items-center justify-center text-gray"><ImageOff aria-label="لا توجد صورة" /></div>
         )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
@@ -23,7 +23,7 @@ export default function AuctionCard({ a }) {
         <h2 className="line-clamp-2 text-lg font-bold text-white group-hover:text-primary">{a.name}</h2>
         <div className="mt-auto flex items-end justify-between pt-2">
           <div>
-            <p className="text-sm text-gray">{a.bid_count > 0 ? "Preço atual" : "Preço inicial"}</p>
+            <p className="text-sm text-gray">{a.bid_count > 0 ? "السعر الحالي" : "السعر الابتدائي"}</p>
             <p className="font-mono text-xl text-primary">{brl(price)}</p>
           </div>
           <Countdown auction={a} className="text-sm text-textColor" />

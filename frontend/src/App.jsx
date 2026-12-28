@@ -29,7 +29,7 @@ function AdminRedirect() {
   useEffect(() => {
     window.location.replace(ADMIN_URL);
   }, []);
-  return <p className="text-gray" role="status">Redirecionando…</p>;
+  return <p className="text-gray" role="status">جارٍ التحويل…</p>;
 }
 
 export default function App() {
@@ -53,7 +53,7 @@ export default function App() {
             <Route path="/minhas-participacoes" element={<Participacoes />} />
             <Route path="/meus-leiloes" element={<MeusLeiloes />} />
             <Route path="/admin" element={<AdminRedirect />} />
-            <Route path="*" element={<Empty action={<Button href="/">Voltar aos leilões</Button>}>Página não encontrada.</Empty>} />
+            <Route path="*" element={<Empty action={<Button href="/">العودة إلى المزادات</Button>}>الصفحة غير موجودة.</Empty>} />
           </Routes>
         </main>
         <Footer />

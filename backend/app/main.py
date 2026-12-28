@@ -14,7 +14,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from .auction_service import sync_auctions
+from .auction_service import مزامنة_المزادات
 from .config import (
     CORS_ORIGINS,
     DATABASE_URL,
@@ -51,7 +51,7 @@ async def lifespan(_: FastAPI):
     async def ticker() -> None:
         while not stop.is_set():
             try:
-                await sync_auctions(db, on_change=rooms.broadcast_state)
+                await مزامنة_المزادات(db, on_change=rooms.broadcast_state)
             except Exception:
                 log.exception("Falha no processo de abertura/fechamento de leilões")
             try:

@@ -9,17 +9,17 @@ export default function Nav() {
 
   const links = user
     ? [
-        { name: "Leilões", href: "/" },
-        { name: "Comitentes", href: "/comitentes" },
-        { name: "Anunciar", href: "/leiloes/novo" },
-        { name: "Meus leilões", href: "/meus-leiloes" },
-        { name: "Participações", href: "/minhas-participacoes" },
+        { name: "المزادات", href: "/" },
+        { name: "البائعون", href: "/comitentes" },
+        { name: "أعلن", href: "/leiloes/novo" },
+        { name: "مزاداتي", href: "/meus-leiloes" },
+        { name: "مشاركاتي", href: "/minhas-participacoes" },
       ]
     : [
-        { name: "Leilões", href: "/" },
-        { name: "Comitentes", href: "/comitentes" },
-        { name: "Entrar", href: "/login" },
-        { name: "Cadastrar", href: "/cadastro" },
+        { name: "المزادات", href: "/" },
+        { name: "البائعون", href: "/comitentes" },
+        { name: "تسجيل الدخول", href: "/login" },
+        { name: "إنشاء حساب", href: "/cadastro" },
       ];
 
   const item = "font-mono text-sm uppercase tracking-widest text-white/90 transition-colors hover:text-primary";
@@ -35,11 +35,11 @@ export default function Nav() {
         <nav className="hidden items-center gap-8 lg:flex" aria-label="Principal">
           {links.map((l) => (<Link key={l.href} to={l.href} className={item}>{bracket(l.name)}</Link>))}
           {user && (
-            <button onClick={logout} className={`${item} text-gray`} title={user.display_name}>{bracket("Sair")}</button>
+            <button onClick={logout} className={`${item} text-gray`} title={user.display_name}>{bracket("خروج")}</button>
           )}
         </nav>
 
-        <button className="text-white lg:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Fechar menu" : "Abrir menu"}>
+        <button className="text-white lg:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "إغلاق القائمة" : "فتح القائمة"}>
           {open ? <X /> : <Menu />}
         </button>
       </div>
@@ -47,7 +47,7 @@ export default function Nav() {
       {open && (
         <nav className="flex flex-col gap-5 border-t border-edge px-5 py-6 lg:hidden" aria-label="Principal (mobile)">
           {links.map((l) => (<Link key={l.href} to={l.href} onClick={() => setOpen(false)} className={item}>{bracket(l.name)}</Link>))}
-          {user && <button onClick={() => { setOpen(false); logout(); }} className={`${item} text-left text-gray`}>{bracket("Sair")}</button>}
+          {user && <button onClick={() => { setOpen(false); logout(); }} className={`${item} text-left text-gray`}>{bracket("خروج")}</button>}
         </nav>
       )}
     </header>

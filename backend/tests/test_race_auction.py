@@ -22,12 +22,12 @@ from common import (
     auth_headers,
     auction_detail,
     build_parser,
-    create_auction,
+    إنشاء_مزاد,
     ensure_api,
     error_code,
     join_room,
     make_client,
-    place_bid,
+    تقديم_مزايدة,
     preview,
     register_user,
 )
@@ -40,7 +40,7 @@ async def fire_bids(client, users, auction_id, amount, prefix):
     """
     results = await asyncio.gather(
         *(
-            place_bid(
+            تقديم_مزايدة(
                 client,
                 user,
                 auction_id,
@@ -143,7 +143,7 @@ async def run_idempotency_round(
 
     results = await asyncio.gather(
         *(
-            place_bid(client, candidate, auction_id, amount, key)
+            تقديم_مزايدة(client, candidate, auction_id, amount, key)
             for _ in range(5)
         ),
         return_exceptions=True,
@@ -195,7 +195,7 @@ async def run_idempotency_round(
     )
 
     if bodies:
-        response = await place_bid(
+        response = await تقديم_مزايدة(
             client,
             candidate,
             auction_id,
@@ -234,7 +234,7 @@ async def run_cancel_race_round(
     bidder,
     index: int,
 ) -> None:
-    auction = await create_auction(
+    auction = await إنشاء_مزاد(
         client,
         seller,
         name=f"Corrida cancelamento x lance {index}",
@@ -251,7 +251,7 @@ async def run_cancel_race_round(
         f"/api/auctions/{auction_id}/cancel",
         headers=auth_headers(seller),
     )
-    bid_coro = place_bid(client, bidder, auction_id, amount, key)
+    bid_coro = تقديم_مزايدة(client, bidder, auction_id, amount, key)
     results = await asyncio.gather(
         cancel_coro,
         bid_coro,
@@ -338,7 +338,7 @@ async def run_cancel_first_check(
 ) -> None:
     """Caminho determinístico: cancelamento concluído antes do lance."""
     print("\n-- Cancelamento antes do lance (caminho determinístico) --")
-    auction = await create_auction(
+    auction = await إنشاء_مزاد(
         client,
         seller,
         name="Cancelamento antes do lance",
@@ -355,7 +355,7 @@ async def run_cancel_first_check(
     )
     checker.equal("Cancelamento prévio -> 200", response.status_code, 200)
 
-    response = await place_bid(
+    response = await تقديم_مزايدة(
         client,
         bidder,
         auction_id,
@@ -410,7 +410,7 @@ async def main() -> int:
             await register_user(client, f"race-bidder-{index}")
             for index in range(args.bidders)
         ]
-        auction = await create_auction(
+        auction = await إنشاء_مزاد(
             client,
             seller,
             name="Leilão de corrida de lances",

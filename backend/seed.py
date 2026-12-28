@@ -26,7 +26,7 @@ from prisma.enums import AuctionStatus
 
 from app.config import CATEGORIES, public_url
 from app.db import db
-from app.security import hash_password
+from app.security import تجزئة_كلمة_المرور
 from app.serializers import utcnow
 
 PASSWORD = os.getenv("SEED_PASSWORD", "").strip() or secrets.token_urlsafe(12)
@@ -51,7 +51,7 @@ async def main() -> None:
     await db.user.delete_many()
 
     now = utcnow()
-    password_hash = hash_password(PASSWORD)
+    password_hash = تجزئة_كلمة_المرور(PASSWORD)
 
     ana = await db.user.create(
         data={

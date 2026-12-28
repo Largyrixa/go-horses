@@ -23,13 +23,13 @@ from common import (
     auth_headers,
     auction_detail,
     build_parser,
-    create_auction,
+    إنشاء_مزاد,
     ensure_api,
     error_code,
     join_room,
     looks_like_internal_leak,
     make_client,
-    place_bid,
+    تقديم_مزايدة,
     register_user,
 )
 
@@ -91,7 +91,7 @@ async def main() -> int:
         )
         bidder = await register_user(client, "sqli-bidder")
 
-        running = await create_auction(
+        running = await إنشاء_مزاد(
             client,
             seller,
             name=f"Leilão SQLi {time.time_ns()}",
@@ -99,7 +99,7 @@ async def main() -> int:
             duration=120,
             starting_price=5_000,
         )
-        literal = await create_auction(
+        literal = await إنشاء_مزاد(
             client,
             seller,
             name=DROP_PAYLOAD,
@@ -269,7 +269,7 @@ async def main() -> int:
         room = await join_room(args.base_url, running["id"], bidder)
         try:
             started = time.perf_counter()
-            response = await place_bid(
+            response = await تقديم_مزايدة(
                 client,
                 bidder,
                 running["id"],
@@ -286,7 +286,7 @@ async def main() -> int:
             checker.equal("lance com chave maliciosa -> 201", response.status_code, 201)
             if response.status_code == 201:
                 first_bid_id = response.json()["bid"]["id"]
-                response = await place_bid(
+                response = await تقديم_مزايدة(
                     client,
                     bidder,
                     running["id"],

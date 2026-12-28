@@ -7,14 +7,14 @@ import json
 from fastapi import APIRouter, Depends, Header, Query, WebSocket, WebSocketDisconnect
 
 from ..auction_service import (
-    cancel_auction,
-    create_auction,
-    get_auction,
-    list_auctions,
-    place_bid,
-    relist_auction,
-    room_payload,
-    update_auction,
+    إلغاء_المزاد,
+    إنشاء_مزاد,
+    جلب_المزاد,
+    سرد_المزادات,
+    تقديم_مزايدة,
+    إعادة_إدراج_المزاد,
+    بيانات_القاعة,
+    تحديث_المزاد,
 )
 from ..config import (
     CATEGORIES,
@@ -29,11 +29,11 @@ from ..deps import get_current_user
 from ..errors import ApiError
 from ..realtime import Client, rooms
 from ..schemas import AuctionCreateIn, AuctionUpdateIn, BidIn
-from ..security import hash_session_token
+from ..security import تجزئة_رمز_الجلسة
 from ..serializers import (
-    auction_dict,
-    bid_dict,
-    ensure_utc,
+    قاموس_المزاد,
+    قاموس_المزايدة,
+    ضبط_التوقيت,
     utcnow,
 )
 
@@ -53,23 +53,23 @@ async def auctions(
     # Teto na página: um número gigante estourava o OFFSET e virava erro 500.
     page: int = Query(default=1, ge=1, le=MAX_PAGE),
 ):
-    return await list_auctions(
+    return await سرد_المزادات(
         db, q=q, category=category, status=status, page=page
     )
 
 
 @router.get("/auctions/{auction_id}")
 async def auction_detail(auction_id: str):
-    from ..auction_service import sync_auctions
+    from ..auction_service import مزامنة_المزادات
 
-    await sync_auctions(db)
-    auction = await get_auction(db, auction_id)
-    return auction_dict(auction)
+    await مزامنة_المزادات(db)
+    auction = await جلب_المزاد(db, auction_id)
+    return قاموس_المزاد(auction)
 
 
 @router.post("/auctions", status_code=201)
 async def create(payload: AuctionCreateIn, user=Depends(get_current_user)):
-    created = await create_auction(db, user, payload)
+    created = await إنشاء_مزاد(db, user, payload)
     return created
 
 
@@ -79,7 +79,7 @@ async def update(
     payload: AuctionUpdateIn,
     user=Depends(get_current_user),
 ):
-    updated = await update_auction(db, user, auction_id, payload)
+    updated = await تحديث_المزاد(db, user, auction_id, payload)
     await rooms.broadcast_state(auction_id)
     return updated
 
@@ -90,12 +90,12 @@ async def relist(
     payload: AuctionCreateIn,
     user=Depends(get_current_user),
 ):
-    return await relist_auction(db, user, auction_id, payload)
+    return await إعادة_إدراج_المزاد(db, user, auction_id, payload)
 
 
 @router.post("/auctions/{auction_id}/cancel")
 async def cancel(auction_id: str, user=Depends(get_current_user)):
-    result = await cancel_auction(db, user, auction_id)
+    result = await إلغاء_المزاد(db, user, auction_id)
     await rooms.broadcast_state(auction_id)
     return result
 
@@ -103,7 +103,7 @@ async def cancel(auction_id: str, user=Depends(get_current_user)):
 @router.get("/auctions/{auction_id}/room")
 async def room(auction_id: str, user=Depends(get_current_user)):
     counts = rooms.counts(auction_id)
-    return await room_payload(db, auction_id, **counts)
+    return await بيانات_القاعة(db, auction_id, **counts)
 
 
 @router.post("/auctions/{auction_id}/bids", status_code=201)
@@ -125,7 +125,7 @@ async def bid(
             "invalid_idempotency_key",
             "Cabeçalho Idempotency-Key longo demais.",
         )
-    bid_record, auction, replay = await place_bid(
+    bid_record, auction, replay = await تقديم_مزايدة(
         db,
         user,
         auction_id,
@@ -136,8 +136,8 @@ async def bid(
     )
     await rooms.broadcast_state(auction_id)
     return {
-        "bid": bid_dict(bid_record),
-        "auction": auction_dict(auction),
+        "bid": قاموس_المزايدة(bid_record),
+        "auction": قاموس_المزاد(auction),
         "replayed": replay,
     }
 
@@ -179,13 +179,13 @@ async def auction_ws(
             return
 
         session = await db.session.find_unique(
-            where={"token_hash": hash_session_token(token)},
+            where={"token_hash": تجزئة_رمز_الجلسة(token)},
             include={"user": True},
         )
         if (
             session is None
             or session.user is None
-            or ensure_utc(session.expires_at) <= utcnow()
+            or ضبط_التوقيت(session.expires_at) <= utcnow()
         ):
             await websocket.close(code=4401)
             return

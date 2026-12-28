@@ -1,14 +1,14 @@
 import { uploadPhoto } from "@/lib/api";
 
-// Regras de foto compartilhadas por anunciar, editar e relistar.
+// قواعد الصور المشتركة بين الإعلان والتعديل وإعادة الإدراج.
 export const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MIN_PHOTOS = Number(import.meta.env.VITE_MIN_PHOTOS || 3);
 export const MAX_PHOTOS = Number(import.meta.env.VITE_MAX_PHOTOS || 10);
 export const MAX_MB = Number(import.meta.env.VITE_MAX_PHOTO_MB || 5);
 export const MAX_BYTES = MAX_MB * 1048576;
 
-// Valida os arquivos e devolve os aceitos (com preview) + mensagens de erro.
-// `remaining` limita ao espaço que ainda existe no leilão.
+// يتحقق من الملفات ويعيد المقبولة (مع معاينة) ورسائل الخطأ.
+// `remaining` يحد العدد بالمساحة المتبقية في المزاد.
 export function pickPhotos(list, remaining = MAX_PHOTOS) {
   const accepted = [];
   const errors = [];
@@ -26,7 +26,7 @@ export function pickPhotos(list, remaining = MAX_PHOTOS) {
       continue;
     }
     if (accepted.length >= remaining) {
-      errors.push(`Máximo de ${MAX_PHOTOS} fotos.`);
+      errors.push(`الحد الأقصى ${MAX_PHOTOS} صور.`);
       break;
     }
     accepted.push({ file, url: URL.createObjectURL(file) });
@@ -34,7 +34,7 @@ export function pickPhotos(list, remaining = MAX_PHOTOS) {
   return { accepted, errors };
 }
 
-// Sobe em paralelo e devolve as URLs públicas na mesma ordem.
+// يرفع بالتوازي ويعيد الروابط العامة بالترتيب نفسه.
 export async function uploadPhotos(items, onProgress) {
   let done = 0;
   return Promise.all(

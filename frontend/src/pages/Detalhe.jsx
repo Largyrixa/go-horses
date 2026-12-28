@@ -11,7 +11,7 @@ import { brl, canCancel, FINAL_STATUS, fmtDateTime, maskName } from "@/utils/for
 import { ALLOWED_TYPES, MAX_MB, MAX_PHOTOS, pickPhotos, uploadPhotos } from "@/utils/photos";
 import { confirmDanger, toast } from "@/utils/alerts";
 
-// Detalhe público (RF04: visitante vê tudo, mas só entra na sala logado).
+// التفاصيل العامة (RF04: الزائر يرى كل شيء، ودخول القاعة للمسجلين).
 export default function Detalhe() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -29,7 +29,7 @@ export default function Detalhe() {
     .then((r) => { if (current.current !== id) return; finished.current = FINAL_STATUS.includes(r.status); setA(r); setError(null); })
     .catch((e) => { if (current.current === id) setError(e); }), [id]);
   useEffect(() => {
-    // Outro leilão: limpa o anterior. Leilão em estado final não muda mais, então para de consultar.
+    // مزاد آخر: امسح السابق. المزاد في حالته النهائية لا يتغير، فتوقف عن الاستعلام.
     current.current = id; finished.current = false; setA(null); setError(null);
     load();
     const t = setInterval(() => { if (!finished.current) load(); }, 5000);
@@ -37,9 +37,9 @@ export default function Detalhe() {
   }, [id, load]);
 
   async function cancel() {
-    const ok = await confirmDanger({ title: "Cancelar este leilão?", text: "O leilão continua registrado como Cancelado e não pode ser reaberto.", confirmText: "Cancelar leilão" });
+    const ok = await confirmDanger({ title: "إلغاء هذا المزاد؟", text: "يبقى المزاد مسجلًا كملغى ولا يمكن إعادة فتحه.", confirmText: "إلغاء المزاد" });
     if (!ok) return;
-    try { await api.cancelAuction(id); toast("success", "Leilão cancelado."); load(); }
+    try { await api.cancelAuction(id); toast("success", "أُلغي المزاد."); load(); }
     catch (e) { toast("error", e.message); load(); }
   }
 
@@ -66,15 +66,15 @@ export default function Detalhe() {
       if (a.status === "scheduled") {
         const minutes = Number(editMinutes);
         const current = Math.round((new Date(a.ends_at) - new Date(a.starts_at)) / 60000);
-        if (!(minutes >= 1)) throw new Error("A duração mínima é de 1 minuto.");
+        if (!(minutes >= 1)) throw new Error("أقل مدة دقيقة واحدة.");
         if (minutes !== current) body.duration_seconds = Math.round(minutes * 60);
       }
       if (editPhotos.length) body.photos = await uploadPhotos(editPhotos);
-      if (!Object.keys(body).length) throw new Error("Nada para salvar. Adicione uma foto ou mude a duração.");
+      if (!Object.keys(body).length) throw new Error("لا شيء لحفظه. أضف صورة أو غيّر المدة.");
       await api.updateAuction(id, body);
       setEditing(false);
       setEditPhotos([]);
-      toast("success", "Anúncio atualizado.");
+      toast("success", "تم تحديث الإعلان.");
       load();
     } catch (e) {
       setEditErr(e.message);
@@ -83,8 +83,8 @@ export default function Detalhe() {
     }
   }
 
-  if (error && !a) return <ErrorNote>{error.status === 404 ? "Leilão não encontrado." : error.message}</ErrorNote>;
-  if (!a) return <p className="text-gray" role="status">Carregando…</p>;
+  if (error && !a) return <ErrorNote>{error.status === 404 ? "المزاد غير موجود." : error.message}</ErrorNote>;
+  if (!a) return <p className="text-gray" role="status">جارٍ التحميل…</p>;
 
   const mine = user && a.seller?.id === user.id;
   const price = a.bid_count > 0 ? a.current_price : a.starting_price;
@@ -103,56 +103,56 @@ export default function Detalhe() {
         <p className="text-gray">Comitente: <Link to={`/comitentes/${a.seller?.id}`} className="text-textColor underline decoration-soft underline-offset-4 hover:text-primary">{a.seller?.display_name}</Link></p>
 
         <dl className="panel grid grid-cols-2 gap-4">
-          <div><dt className="text-sm text-gray">{a.bid_count > 0 ? "Preço atual" : "Preço inicial"}</dt><dd className="font-mono text-2xl text-primary">{brl(price)}</dd></div>
-          <div><dt className="text-sm text-gray">Lances</dt><dd className="font-mono text-2xl">{a.bid_count ?? 0}</dd></div>
-          <div><dt className="text-sm text-gray">Início</dt><dd>{fmtDateTime(a.starts_at)}</dd></div>
-          <div><dt className="text-sm text-gray">Término</dt><dd>{fmtDateTime(a.ends_at)}</dd></div>
+          <div><dt className="text-sm text-gray">{a.bid_count > 0 ? "السعر الحالي" : "السعر الابتدائي"}</dt><dd className="font-mono text-2xl text-primary">{brl(price)}</dd></div>
+          <div><dt className="text-sm text-gray">المزايدات</dt><dd className="font-mono text-2xl">{a.bid_count ?? 0}</dd></div>
+          <div><dt className="text-sm text-gray">البداية</dt><dd>{fmtDateTime(a.starts_at)}</dd></div>
+          <div><dt className="text-sm text-gray">النهاية</dt><dd>{fmtDateTime(a.ends_at)}</dd></div>
           {["scheduled", "running"].includes(a.status) && (
-            <div className="col-span-2"><dt className="text-sm text-gray">{a.status === "running" ? "Tempo restante" : "Abertura"}</dt><dd className="text-2xl"><Countdown auction={a} /></dd></div>
+            <div className="col-span-2"><dt className="text-sm text-gray">{a.status === "running" ? "الوقت المتبقي" : "الافتتاح"}</dt><dd className="text-2xl"><Countdown auction={a} /></dd></div>
           )}
         </dl>
 
-        {a.status === "sold" && <p className="rounded-md border border-primary/60 bg-primary/10 px-4 py-3">Vendido por <strong>{brl(a.final_price ?? price)}</strong>{a.winner && <> para <strong>{maskName(a.winner.display_name)}</strong></>}.</p>}
-        {a.status === "unsold" && <p className="rounded-md border border-edge px-4 py-3 text-gray">Encerrado sem lances.</p>}
-        {a.status === "cancelled" && <p className="rounded-md border border-danger/60 px-4 py-3 text-danger">Este leilão foi cancelado pelo comitente.</p>}
+        {a.status === "sold" && <p className="rounded-md border border-primary/60 bg-primary/10 px-4 py-3">بيع بمبلغ <strong>{brl(a.final_price ?? price)}</strong>{a.winner && <> إلى <strong>{maskName(a.winner.display_name)}</strong></>}.</p>}
+        {a.status === "unsold" && <p className="rounded-md border border-edge px-4 py-3 text-gray">انتهى بلا مزايدات.</p>}
+        {a.status === "cancelled" && <p className="rounded-md border border-danger/60 px-4 py-3 text-danger">ألغى البائع هذا المزاد.</p>}
 
         <div className="flex flex-wrap gap-3">
           {a.status === "running" && (user
-            ? <Button href={roomHref} variant="solid">{mine ? "Acompanhar a sala" : "Entrar na sala"}</Button>
-            : <Button href={`/login?next=${encodeURIComponent(roomHref)}`} variant="solid">Entrar para dar lances</Button>)}
-          {a.status === "scheduled" && <Button disabled>A sala abre no início</Button>}
-          {["sold", "unsold"].includes(a.status) && user && <Button href={roomHref} variant="ghost">Ver sala</Button>}
-          {canEdit && <Button variant="ghost" onClick={() => (editing ? setEditing(false) : openEditor())}>{editing ? "Fechar edição" : "Editar anúncio"}</Button>}
-          {canRelist && <Button href={`/leiloes/${id}/relistar`} variant="solid">Relistar</Button>}
-          {mine && canCancel(a) && <Button variant="danger" onClick={cancel}>Cancelar leilão</Button>}
+            ? <Button href={roomHref} variant="solid">{mine ? "تابع القاعة" : "ادخل القاعة"}</Button>
+            : <Button href={`/login?next=${encodeURIComponent(roomHref)}`} variant="solid">سجّل الدخول للمزايدة</Button>)}
+          {a.status === "scheduled" && <Button disabled>تفتح القاعة عند البدء</Button>}
+          {["sold", "unsold"].includes(a.status) && user && <Button href={roomHref} variant="ghost">عرض القاعة</Button>}
+          {canEdit && <Button variant="ghost" onClick={() => (editing ? setEditing(false) : openEditor())}>{editing ? "إغلاق التعديل" : "تعديل الإعلان"}</Button>}
+          {canRelist && <Button href={`/leiloes/${id}/relistar`} variant="solid">إعادة الإدراج</Button>}
+          {mine && canCancel(a) && <Button variant="danger" onClick={cancel}>إلغاء المزاد</Button>}
         </div>
-        {mine && a.status === "running" && a.bid_count > 0 && <p className="text-sm text-gray">Leilões com lances não podem ser cancelados.</p>}
+        {mine && a.status === "running" && a.bid_count > 0 && <p className="text-sm text-gray">لا يمكن إلغاء مزاد فيه مزايدات.</p>}
 
         {canEdit && editing && (
-          <div className="panel flex flex-col gap-4" aria-label="Editar anúncio">
+          <div className="panel flex flex-col gap-4" aria-label="تعديل الإعلان">
             <div>
-              <h2 className="text-lg font-bold text-white">Editar anúncio</h2>
-              <p className="text-sm text-gray">Você pode alterar a duração antes do leilão abrir e apenas <strong className="text-textColor">acrescentar</strong> fotos. Fotos existentes não podem ser removidas ou trocadas.</p>
+              <h2 className="text-lg font-bold text-white">تعديل الإعلان</h2>
+              <p className="text-sm text-gray">يمكنك تغيير المدة قبل بدء المزاد، و<strong className="text-textColor">إضافة</strong> صور فقط. لا يمكن حذف الصور الحالية أو استبدالها.</p>
             </div>
 
             {a.status === "scheduled" ? (
               <label className="block">
-                <span className="mb-1.5 block text-base text-textColor">Duração (minutos)</span>
+                <span className="mb-1.5 block text-base text-textColor">المدة (بالدقائق)</span>
                 <input className="field" type="number" min="1" step="1" value={editMinutes} onChange={(e) => setEditMinutes(e.target.value)} />
               </label>
             ) : (
-              <p className="text-sm text-soft">A duração está travada: o leilão já abriu.</p>
+              <p className="text-sm text-soft">المدة مقفلة: بدأ المزاد.</p>
             )}
 
             <div>
               <p className="mb-2 text-sm text-gray">
-                Fotos: {a.photos?.length || 0}/{MAX_PHOTOS} · novas nesta edição: {editPhotos.length} · JPG, PNG ou WebP até {MAX_MB} MB
+                الصور: {a.photos?.length || 0}/{MAX_PHOTOS} · الجديدة في هذا التعديل: {editPhotos.length} · JPG أو PNG أو WebP حتى {MAX_MB} MB
               </p>
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
                 {editPhotos.map((p, i) => (
                   <div key={p.url} className="relative aspect-square overflow-hidden rounded border border-edge">
-                    <img src={p.url} alt={`Nova foto ${i + 1}`} className="h-full w-full object-cover" />
-                    <button type="button" onClick={() => setEditPhotos((list) => { URL.revokeObjectURL(list[i].url); return list.filter((_, j) => j !== i); })} aria-label={`Remover nova foto ${i + 1}`} className="absolute right-1 top-1 rounded bg-black/80 p-1.5 text-danger hover:bg-danger hover:text-black"><Trash2 size={16} /></button>
+                    <img src={p.url} alt={`صورة جديدة ${i + 1}`} className="h-full w-full object-cover" />
+                    <button type="button" onClick={() => setEditPhotos((list) => { URL.revokeObjectURL(list[i].url); return list.filter((_, j) => j !== i); })} aria-label={`إزالة الصورة الجديدة ${i + 1}`} className="absolute right-1 top-1 rounded bg-black/80 p-1.5 text-danger hover:bg-danger hover:text-black"><Trash2 size={16} /></button>
                   </div>
                 ))}
                 {(a.photos?.length || 0) + editPhotos.length < MAX_PHOTOS && (
@@ -166,8 +166,8 @@ export default function Detalhe() {
 
             <ErrorNote>{editErr}</ErrorNote>
             <div className="flex gap-3">
-              <Button variant="solid" onClick={saveEdit} disabled={editBusy}>{editBusy ? "Salvando…" : "Salvar alterações"}</Button>
-              <Button variant="ghost" onClick={() => setEditing(false)} disabled={editBusy}>Cancelar</Button>
+              <Button variant="solid" onClick={saveEdit} disabled={editBusy}>{editBusy ? "جارٍ الحفظ…" : "حفظ التغييرات"}</Button>
+              <Button variant="ghost" onClick={() => setEditing(false)} disabled={editBusy}>إلغاء</Button>
             </div>
           </div>
         )}

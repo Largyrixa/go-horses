@@ -7,7 +7,7 @@ import { maskName } from "@/utils/format";
 
 const ACTIVE = ["scheduled", "running"];
 
-// RF22: perfil público do comitente — nome, entrada e leilões (ativos/passados).
+// RF22: الملف العام للبائع: الاسم وتاريخ الانضمام والمزادات.
 export default function Perfil() {
   const { id } = useParams();
   const [u, setU] = useState(null);
@@ -19,41 +19,41 @@ export default function Perfil() {
     api.user(id).then(setU).catch(setError);
   }, [id]);
 
-  if (error) return <ErrorNote>{error.status === 404 ? "Comitente não encontrado." : error.message}</ErrorNote>;
-  if (!u) return <p className="text-gray" role="status">Carregando perfil…</p>;
+  if (error) return <ErrorNote>{error.status === 404 ? "البائع غير موجود." : error.message}</ErrorNote>;
+  if (!u) return <p className="text-gray" role="status">جارٍ تحميل الملف الشخصي…</p>;
 
   const active = u.auctions.filter((a) => ACTIVE.includes(a.status));
   const past = u.auctions.filter((a) => !ACTIVE.includes(a.status));
-  const since = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(new Date(u.created_at));
+  const since = new Intl.DateTimeFormat("ar-EG", { dateStyle: "long" }).format(new Date(u.created_at));
 
   return (
     <div className="flex flex-col gap-10">
       <header>
         <PageTitle>{u.display_name}</PageTitle>
         <p className="text-gray">
-          Membro desde {since} · {u.auctions.length} {u.auctions.length === 1 ? "leilão anunciado" : "leilões anunciados"}
+          عضو منذ {since} · {u.auctions.length} {u.auctions.length === 1 ? "مزاد معلن" : "مزادات معلنة"}
         </p>
       </header>
 
-      <section aria-label="Leilões ativos">
-        <h2 className="mb-4 font-display text-2xl text-white">Agendados e em andamento</h2>
+      <section aria-label="المزادات النشطة">
+        <h2 className="mb-4 font-display text-2xl text-white">المجدولة والجارية</h2>
         {active.length ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {active.map((a) => <AuctionCard key={a.id} a={a} />)}
           </div>
         ) : (
-          <Empty>Nenhum leilão ativo no momento.</Empty>
+          <Empty>لا توجد مزادات نشطة حاليًا.</Empty>
         )}
       </section>
 
-      <section aria-label="Leilões encerrados">
-        <h2 className="mb-4 font-display text-2xl text-white">Encerrados</h2>
+      <section aria-label="المزادات المنتهية">
+        <h2 className="mb-4 font-display text-2xl text-white">المنتهية</h2>
         {past.length ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {past.map((a) => <AuctionCard key={a.id} a={a} />)}
           </div>
         ) : (
-          <Empty>Nenhum leilão encerrado ainda.</Empty>
+          <Empty>لا توجد مزادات منتهية بعد.</Empty>
         )}
       </section>
 

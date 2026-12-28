@@ -44,7 +44,7 @@ from common import (
     TestUser,
     auth_headers,
     build_parser,
-    create_auction,
+    إنشاء_مزاد,
     ensure_api,
     format_ms,
     login,
@@ -239,7 +239,7 @@ async def ensure_auction(
 
     print("Criando leilão de carga (duração de 1 hora)...", file=sys.stderr)
     try:
-        auction = await create_auction(
+        auction = await إنشاء_مزاد(
             client,
             user,
             name=f"Leilão de carga {time.time_ns()}",

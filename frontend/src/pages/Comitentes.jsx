@@ -6,7 +6,7 @@ import Button from "@/components/Button";
 import { Empty, ErrorNote, PageTitle } from "@/components/ui";
 import { fmtDateTime } from "@/utils/format";
 
-// RF22: qualquer pessoa busca comitentes pelo nome de exibição.
+// RF22: يمكن لأي شخص البحث عن البائعين باسم العرض.
 export default function Comitentes() {
   const [q, setQ] = useState("");
   const [items, setItems] = useState([]);
@@ -18,7 +18,7 @@ export default function Comitentes() {
     e.preventDefault();
     const term = q.trim();
     if (term.length < 2) {
-      setError("Digite pelo menos 2 letras do nome.");
+      setError("اكتب حرفين على الأقل من الاسم.");
       setItems([]);
       setSearched(false);
       return;
@@ -38,25 +38,25 @@ export default function Comitentes() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageTitle>Comitentes</PageTitle>
+      <PageTitle>البائعون</PageTitle>
       <form role="search" onSubmit={search} className="mb-8 flex flex-col gap-3 sm:flex-row">
         <input
           className="field flex-1"
           type="search"
-          placeholder="Buscar pelo nome de exibição"
-          aria-label="Buscar comitente pelo nome"
+          placeholder="ابحث باسم العرض"
+          aria-label="ابحث عن بائع بالاسم"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           maxLength={60}
         />
         <Button type="submit" variant="solid" disabled={busy}>
-          <Search size={18} aria-hidden="true" /> {busy ? "Buscando…" : "Buscar"}
+          <Search size={18} aria-hidden="true" /> {busy ? "جارٍ البحث…" : "بحث"}
         </Button>
       </form>
 
       <ErrorNote>{error}</ErrorNote>
 
-      {searched && items.length === 0 && <Empty>Nenhum comitente encontrado com esse nome.</Empty>}
+      {searched && items.length === 0 && <Empty>لا يوجد بائع بهذا الاسم.</Empty>}
 
       <ul className="flex flex-col gap-3">
         {items.map((u) => (
@@ -66,7 +66,7 @@ export default function Comitentes() {
               className="flex items-center justify-between gap-4 rounded-lg border border-edge bg-surface px-5 py-4 transition-colors hover:border-primary"
             >
               <span className="text-lg text-white">{u.display_name}</span>
-              <span className="text-sm text-gray">Membro desde {fmtDateTime(u.created_at)}</span>
+              <span className="text-sm text-gray">عضو منذ {fmtDateTime(u.created_at)}</span>
             </Link>
           </li>
         ))}
